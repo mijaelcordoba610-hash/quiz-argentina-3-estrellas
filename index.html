@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⭐⭐⭐ Argentina y sus 3 Estrellas</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: Georgia, serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    transition: background 0.6s;
+  }
+  #app { max-width: 520px; width: 100%; }
+
+  .header { text-align: center; margin-bottom: 1.5rem; }
+  .stars { font-size: 1.8rem; margin-bottom: 0.25rem; }
+  .era-label { font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase; }
+
+  .progress-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; }
+  .progress-bar { flex: 1; height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; }
+  .progress-fill { height: 100%; border-radius: 2px; transition: width 0.4s; }
+  .progress-text { color: #aac4e8; font-size: 0.8rem; white-space: nowrap; }
+
+  .card {
+    background: rgba(255,255,255,0.06);
+    border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    padding: 1.75rem 1.5rem;
+  }
+  .question { color: #fff; font-size: 1.05rem; line-height: 1.55; margin-bottom: 1.5rem; }
+
+  .options { display: flex; flex-direction: column; gap: 0.65rem; }
+  .opt-btn {
+    background: rgba(255,255,255,0.07);
+    border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    padding: 0.7rem 1rem;
+    color: #dce8f5;
+    font-size: 0.95rem;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s;
+    line-height: 1.4;
+    font-family: Georgia, serif;
+    width: 100%;
+  }
+  .opt-btn:hover:not(:disabled) { background: rgba(255,255,255,0.13); }
+  .opt-btn.correct { background: rgba(80,200,100,0.2); border-color: #5cc87a; color: #b6f5c8; }
+  .opt-btn.wrong   { background: rgba(220,60,60,0.2);  border-color: #dc4444; color: #f5b6b6; }
+  .opt-letter { font-weight: bold; margin-right: 0.5rem; }
+
+  .feedback {
+    margin-top: 1.25rem;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+  }
+  .feedback.ok  { background: rgba(80,200,100,0.1); color: #8df5a8; }
+  .feedback.err { background: rgba(220,60,60,0.1);  color: #f5a0a0; }
+
+  .footer { display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem; }
+  .score-txt { color: #aac4e8; font-size: 0.85rem; }
+  .next-btn {
+    border: none; border-radius: 8px;
+    padding: 0.65rem 1.5rem;
+    font-size: 0.95rem; font-weight: bold;
+    cursor: pointer; transition: all 0.2s;
+    font-family: Georgia, serif;
+  }
+  .next-btn:disabled { background: rgba(255,255,255,0.1); color: #555; cursor: default; }
+
+  /* Result screen */
+  .result {
+    background: rgba(255,255,255,0.05);
+    border: 2px solid #e8c84a;
+    border-radius: 16px;
+    padding: 2.5rem 2rem;
+    text-align: center;
+    color: #fff;
+  }
+  .result-trophy { font-size: 4rem; margin-bottom: 0.5rem; }
+  .result-label { color: #e8c84a; font-size: 0.8rem; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 1rem; }
+  .result-score { font-size: 3.5rem; font-weight: bold; color: #e8c84a; margin-bottom: 0.25rem; }
+  .result-score span { color: #aac4e8; font-size: 2rem; }
+  .result-pct { font-size: 1.1rem; color: #c8dcf0; margin-bottom: 0.5rem; }
+  .result-msg { font-size: 1rem; color: #fff; margin-bottom: 2rem; line-height: 1.5; }
+  .restart-btn {
+    background: #e8c84a; color: #001f44;
+    border: none; border-radius: 8px;
+    padding: 0.75rem 2rem;
+    font-size: 1rem; font-weight: bold;
+    cursor: pointer; font-family: Georgia, serif;
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const questions = [
+  { q: "¿En qué año y país ganó Argentina su primera Copa del Mundo?", opts: ["1974 en Alemania","1978 en Argentina","1982 en España","1986 en México"], ans: 1, star: 1 },
+  { q: "¿Contra qué selección jugó Argentina la final de 1978?", opts: ["Alemania Federal","Brasil","Países Bajos (Holanda)","Italia"], ans: 2, star: 1 },
+  { q: "¿Quién fue la gran figura del Mundial 1978?", opts: ["Daniel Bertoni","Mario Alberto Kempes","Diego Maradona","Jorge Valdano"], ans: 1, star: 1 },
+  { q: "¿Cuál fue el resultado final de la final de 1978 (incluyendo suplementario)?", opts: ["2-1","3-0","3-1","4-2"], ans: 2, star: 1 },
+  { q: "¿Quién anotó el tercer gol de Argentina en la final de 1978?", opts: ["Mario Kempes","Leopoldo Luque","Daniel Bertoni","René Houseman"], ans: 2, star: 1 },
+  { q: "¿En qué estadio se jugó la final del Mundial México 1986?", opts: ["Estadio Jalisco","Estadio Azteca","Estadio Monumental","Estadio Lusail"], ans: 1, star: 2 },
+  { q: "¿Cuál fue el resultado final de la final de México 1986?", opts: ["2-1","3-2","2-0","4-3"], ans: 1, star: 2 },
+  { q: "¿Quién anotó el primer gol de Argentina en la final de 1986?", opts: ['José Luis "Tata" Brown',"Jorge Valdano","Jorge Burruchaga","Diego Maradona"], ans: 0, star: 2 },
+  { q: "¿Cómo fue la asistencia de Maradona para el gol de Burruchaga en la final de 1986?", opts: ["Un pase rasante desde el área","Un tiro libre rebotado","Un pase aéreo genial desde mitad de cancha","Un centro desde la derecha"], ans: 2, star: 2 },
+  { q: "¿Cuántos goles metió Alemania para empatar 2-2 en la final de 1986 y en cuánto tiempo?", opts: ["1 gol en 20 minutos","2 goles en 7 minutos","2 goles en 15 minutos","3 goles en 10 minutos"], ans: 1, star: 2 },
+  { q: "¿En qué país se jugó el Mundial 2022?", opts: ["Emiratos Árabes Unidos","Arabia Saudita","Qatar","Baréin"], ans: 2, star: 3 },
+  { q: "¿Contra quién jugó Argentina la final de Qatar 2022?", opts: ["Brasil","Croacia","Marruecos","Francia"], ans: 3, star: 3 },
+  { q: "¿Cómo terminó el partido en los 90 minutos reglamentarios?", opts: ["3-0 Argentina","2-2 empatado","1-0 Argentina","2-0 Argentina"], ans: 1, star: 3 },
+  { q: "¿Quién anotó el segundo gol de Argentina en la final de Qatar 2022?", opts: ["Julián Álvarez","Lionel Messi","Ángel Di María","Alexis Mac Allister"], ans: 2, star: 3 },
+  { q: "¿Quién metió el penal definitivo que le dio la Copa a Argentina en Qatar 2022?", opts: ["Lionel Messi","Leandro Paredes","Lautaro Martínez","Gonzalo Montiel"], ans: 3, star: 3 },
+];
+
+const themes = {
+  1: { bg: "linear-gradient(160deg,#1a3a6b 0%,#001020 100%)", accent: "#e8c84a", label: "1978 · Argentina", stars: "⭐" },
+  2: { bg: "linear-gradient(160deg,#2d1a6b 0%,#001020 100%)", accent: "#e8c84a", label: "1986 · México",   stars: "⭐⭐" },
+  3: { bg: "linear-gradient(160deg,#003f8a 0%,#001020 100%)", accent: "#75b2dd", label: "2022 · Qatar",    stars: "⭐⭐⭐" },
+};
+
+let current = 0, score = 0, answered = false, selected = null;
+
+function render() {
+  const app = document.getElementById("app");
+  if (current >= questions.length) { renderResult(app); return; }
+
+  const q = questions[current];
+  const t = themes[q.star];
+  document.body.style.background = t.bg;
+
+  const pct = (current / questions.length) * 100;
+  const letters = ["A","B","C","D"];
+
+  let optsHtml = q.opts.map((opt, i) => {
+    let cls = "opt-btn";
+    if (answered) {
+      if (i === q.ans) cls += " correct";
+      else if (i === selected) cls += " wrong";
+    }
+    return `<button class="${cls}" onclick="pick(${i})" ${answered ? "disabled" : ""}>
+      <span class="opt-letter" style="color:${t.accent}">${letters[i]}.</span>${opt}
+    </button>`;
+  }).join("");
+
+  let feedbackHtml = "";
+  if (answered) {
+    if (selected === q.ans) {
+      feedbackHtml = `<div class="feedback ok">✅ ¡Correcto!</div>`;
+    } else {
+      feedbackHtml = `<div class="feedback err">❌ La respuesta era: ${q.opts[q.ans]}</div>`;
+    }
+  }
+
+  const isLast = current + 1 >= questions.length;
+  const nextLabel = isLast ? "Ver resultado →" : "Siguiente →";
+
+  app.innerHTML = `
+    <div class="header">
+      <div class="stars">${t.stars}</div>
+      <div class="era-label" style="color:${t.accent}">${t.label}</div>
+    </div>
+    <div class="progress-row">
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${pct}%;background:${t.accent}"></div>
+      </div>
+      <span class="progress-text">${current+1} / ${questions.length}</span>
+    </div>
+    <div class="card">
+      <p class="question">${q.q}</p>
+      <div class="options">${optsHtml}</div>
+      ${feedbackHtml}
+    </div>
+    <div class="footer">
+      <span class="score-txt">⚽ Puntaje: <strong style="color:${t.accent}">${score}</strong></span>
+      <button class="next-btn" style="${answered ? `background:${t.accent};color:#001f44` : ""}" onclick="next()" ${answered ? "" : "disabled"}>${nextLabel}</button>
+    </div>
+  `;
+}
+
+function renderResult(app) {
+  document.body.style.background = "linear-gradient(160deg,#003f8a 0%,#001020 100%)";
+  const pct = Math.round((score / questions.length) * 100);
+  const msg = pct >= 80 ? "¡Sos un verdadero campeón del mundo! 🏆" : pct >= 50 ? "¡Buen puntaje! El fútbol corre por tus venas. 🇦🇷" : "¡A repasar la historia albiceleste! 📺";
+  app.innerHTML = `
+    <div class="result">
+      <div class="result-trophy">🏆</div>
+      <div class="result-label">Resultado Final</div>
+      <div class="result-score">${score}<span>/${questions.length}</span></div>
+      <div class="result-pct">${pct}% correctas</div>
+      <div class="result-msg">${msg}</div>
+      <button class="restart-btn" onclick="restart()">Jugar de nuevo</button>
+    </div>
+  `;
+}
+
+function pick(i) {
+  if (answered) return;
+  selected = i;
+  answered = true;
+  if (i === questions[current].ans) score++;
+  render();
+}
+
+function next() {
+  current++;
+  selected = null;
+  answered = false;
+  render();
+}
+
+function restart() {
+  current = 0; score = 0; answered = false; selected = null;
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
